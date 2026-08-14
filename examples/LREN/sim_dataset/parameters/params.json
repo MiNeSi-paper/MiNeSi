@@ -1,0 +1,15 @@
+{
+    "m_max": 0.8,
+    "m_d": 0.1,
+    "g": 1.0,
+    "l": 0.4,
+    "tau": 1,
+    "r": 1,
+    "nreg": 10,
+    "nhill": 2,
+    "sigma_max": 5,
+    "intake": "linear",
+    "supply": "external",
+    "regulation": "independent",
+    "cost": "arctan"
+}

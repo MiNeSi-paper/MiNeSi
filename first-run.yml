@@ -1,0 +1,9 @@
+num_samples: 5
+num_taxa: 10
+warmup: false
+topology: ER
+topology_params:
+  p: 0.2
+competition_ratio: 0.1
+toxic_ratio: 0.05
+format: dense
