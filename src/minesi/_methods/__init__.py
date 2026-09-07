@@ -1,5 +1,5 @@
-from ._network_generation import _generate_network, _network_postprocessing, _adj_from_rules, _find_communities
-from ._rules import _make_micrm_rules, _make_LV_rules
+from ._network_generation import _generate_network, _network_postprocessing, _adj_from_matrices, _find_communities
+from ._matrices import _make_micrm_matrices
 from ._init_samples import _colonization, _init_taxa
 from ._dynamics import _make_micrm, _make_LV, _dydt, _dydt_cp, _dydt_cps, _opt_intake, _opt_reg, _opt_supply, _opt_cost
 from ._solver import _solve, _solve_gpu

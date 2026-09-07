@@ -74,8 +74,8 @@ def _format_exp_to_html(exp: 'Experiment') -> str :
     possible_steps = {
         'CrossectionalExperiment' : {
             'Initialized' : {None : '`generate_network()`'},
-            'Interaction network generated' : {None : '`generate_rules()`'},
-            'Rules generated' : {'MicroCRM' : '`make_dynamics()`', 'Lotka_Volterra' : '`make_dynamics()`'},
+            'Interaction network generated' : {None : '`generate_matrices()`'},
+            'Matrices generated' : {'MicroCRM' : '`make_dynamics()`', 'Lotka_Volterra' : '`make_dynamics()`'},
             'Dynamics generated' : {'MicroCRM' : '`initialize_samples()`', 'Lotka_Volterra' : '`initialize_samples()`'},
             'Samples initialized' : {'MicroCRM' : '`perturbe_taxa()`, `perturbe_resources()`, `run()`', 
                                     'Lotka_Volterra' : '`perturbe_taxa()`, `run()`'},
@@ -84,8 +84,8 @@ def _format_exp_to_html(exp: 'Experiment') -> str :
             'Completed' : {'MicroCRM' : '---', 'Lotka_Volterra' : '---'}},
         'LongitudinalExperiment' : {
             'Initialized' : {None : '`generate_network()`'},
-            'Interaction network generated' : {None : '`generate_rules()`'},
-            'Rules generated' : {'MicroCRM' : '`make_dynamics()`', 'Lotka_Volterra' : '`make_dynamics()`'},
+            'Interaction network generated' : {None : '`generate_matrices()`'},
+            'Matrices generated' : {'MicroCRM' : '`make_dynamics()`', 'Lotka_Volterra' : '`make_dynamics()`'},
             'Dynamics generated' : {'MicroCRM' : '`initialize_samples()`', 'Lotka_Volterra' : '`initialize_samples()`'},
             'Samples initialized' : {'MicroCRM' : '`set_perturbations()`, `run()`', 'Lotka_Volterra' : '`set_perturbations()`, `run()`'},
             'Runned' : {'MicroCRM' : '`generate_count_table()`', 'Lotka_Volterra' : '`generate_count_table()`'},
@@ -177,8 +177,8 @@ def _format_exp_to_str(experiment: 'Experiment') -> str:
     possible_steps = {
         'CrossectionalExperiment' : {
             'Initialized': '`generate_network()`',
-            'Interaction network generated': '`generate_rules()`',
-            'Rules generated': '`make_dynamics()`',
+            'Interaction network generated': '`generate_matrices()`',
+            'Matrices generated': '`make_dynamics()`',
             'Dynamics generated': '`initialize_samples()`',
             'Samples initialized': '`perturbe()`, `run()`',
             'Perturbed': '`run()`',
@@ -187,8 +187,8 @@ def _format_exp_to_str(experiment: 'Experiment') -> str:
         },
         'LongitudinalExperiment' : {
             'Initialized': '`generate_network()`',
-            'Interaction network generated': '`generate_rules()`',
-            'Rules generated': '`make_dynamics()`',
+            'Interaction network generated': '`generate_matrices()`',
+            'Matrices generated': '`make_dynamics()`',
             'Dynamics generated': '`initialize_samples()`',
             'Samples initialized': '`perturbe()`, `run()`',
             'Runned': '`sequence()`',

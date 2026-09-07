@@ -28,7 +28,7 @@ def interaction_network(exp:Experiment, adj_type:str='directed',
     ax.set_aspect('equal')
     if adj_type == 'directed' :
         if exp.adj is None :
-            raise ValueError('The provided Experiment does not have a directed adjacency matrix likely beacuse you initialized it from model rules.')
+            raise ValueError('The provided Experiment does not have a directed adjacency matrix likely beacuse you initialized it from model matrices.')
         G = nx.from_numpy_array(exp.adj, create_using=nx.DiGraph)
         node_labels = exp.taxa_names.copy().tolist()
         node_colors = list(exp.taxa_colors.values())

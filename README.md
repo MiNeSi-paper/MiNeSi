@@ -44,7 +44,7 @@ mns sim full -t cross -c first-run.yml -o first-minesi-sim
 │    │   ├── network.py
 │    │   ├── pert.py
 │    │   ├── plot.py
-│    │   ├── rules.py
+│    │   ├── matrices.py
 │    │   ├── run.py
 │    │   └── seq.py
 │    ├── _config.py
@@ -58,7 +58,7 @@ mns sim full -t cross -c first-run.yml -o first-minesi-sim
 │    │   ├── _network_generation.py
 │    │   ├── _perturbations.py
 │    │   ├── _root.py
-│    │   ├── _rules.py
+│    │   ├── _matrices.py
 │    │   ├── _sequencing.py
 │    │   ├── _simulation.py
 │    │   ├── _solver.py
@@ -140,9 +140,9 @@ docker build -f Dockerfile.gpu -t minesi:gpu .
 
 **Methods**:
 
-- `init(num_samples:int, num_taxa:int=None, adj:np.ndarray|nx.DiGraph=None, rules:dict[Any]=None, seed:int=None)`: create object
+- `init(num_samples:int, num_taxa:int=None, adj:np.ndarray|nx.DiGraph=None, matrices:dict[Any]=None, seed:int=None)`: create object
 - `generate_network(topology:str='ER', topology_params:dict=None, competition_ratio:float=0.1, toxic_ratio:float=0.1)`: generate interaction network
-- `generate_rules(motifs:bool=True, format:str='auto')`: converts interaction network into MiCRM+ model matrices
+- `generate_matrices(motifs:bool=True, format:str='auto')`: converts interaction network into MiCRM+ model matrices
 - `make_dynamics(params:dict=None)`: setup the MiCRM+ model
 - `initialize_samples(colonization_method:str="stochastic", species_per_sample:int|float=.5)`: initialises samples
 - `warmup(parallel:bool=False, n_cores:int|str='all')`: simulate untill steady state
@@ -166,9 +166,9 @@ docker build -f Dockerfile.gpu -t minesi:gpu .
 
 **Methods**:
 
-- `init(num_samples:int, T:list, num_taxa:int=None, adj:np.ndarray|nx.DiGraph=None, rules:dict[Any]=None, seed:int=None)`: create object
+- `init(num_samples:int, T:list, num_taxa:int=None, adj:np.ndarray|nx.DiGraph=None, matrices:dict[Any]=None, seed:int=None)`: create object
 - `generate_network(topology:str='ER', topology_params:dict=None, competition_ratio:float=0.1, toxic_ratio:float=0.1)`: generate interaction network
-- `generate_rules(motifs:bool=True, format:str='auto')`: converts interaction network into MiCRM+ model matrices
+- `generate_matrices(motifs:bool=True, format:str='auto')`: converts interaction network into MiCRM+ model matrices
 - `make_dynamics(params:dict=None)`: setup the MiCRM+ model
 - `initialize_samples(colonization_method:str="stochastic", species_per_sample:int|float=.5)`: initialises samples
 - `warmup(parallel:bool=False, n_cores:int|str='all')`: simulate untill steady state

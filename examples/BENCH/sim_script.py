@@ -7,7 +7,7 @@ T = np.arange(0, 820, 20)
 exp = mns.LongitudinalExperiment(num_samples=10, T=T, num_taxa=100, seed=42,
                                  ensure_viability=False, verbose=True)
 exp.generate_network(topology='ER', topology_params={'p': 0.05}, competition_ratio=0.2, toxic_ratio=0.1)
-exp.generate_rules(format='dense', motifs=True)
+exp.generate_matrices(format='dense', motifs=True)
 exp.make_dynamics(params={'intake':intake})
 exp.initialize_samples(species_per_sample=1.)
 perturbe_resources_params = {

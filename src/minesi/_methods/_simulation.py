@@ -35,7 +35,7 @@ def _run_wrapper(id_community:int, id_run:int,
 
     num_taxa, num_resources = params['C'].shape
     params['Rss'] = params['Rss'][id_community, :] if params['Rss'].ndim == 2 else params['Rss'].reshape((num_resources,))
-    community = Community(S=num_taxa, model=model, y0=y0, rules=None, seed=seed, 
+    community = Community(S=num_taxa, model=model, y0=y0, matrices=None, seed=seed, 
                           params=params, dydt=dydt, T=T, nt=nt, experiment=True, id=id_community,
                           logger=logger)
 
@@ -69,7 +69,7 @@ def _run_long_wrapper(id_community:int, id_run:int,
 
     num_taxa, num_resources = params['C'].shape
     params['Rss'] = params['Rss'][id_community, :] if params['Rss'].ndim == 2 else params['Rss'].reshape((num_resources,))
-    community = Community(S=num_taxa, model=model, y0=y0, rules=None, seed=seed, 
+    community = Community(S=num_taxa, model=model, y0=y0, matrices=None, seed=seed, 
                           params=params, dydt=dydt, T=T, nt=nt, experiment=True, id=id_community,
                           logger=logger)
     

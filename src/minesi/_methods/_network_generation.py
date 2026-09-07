@@ -419,7 +419,7 @@ def _find_communities(adj:np.ndarray, adj_U:np.ndarray, alg:str,
     
     return [tuple(c) for c in comm]
 
-def _adj_from_rules(model:str, rules:dict,
+def _adj_from_matrices(model:str, matrices:dict,
                     logger:Optional[logging.Logger]=None) -> tuple[np.ndarray, np.ndarray] :
     """
     Reverse algorithm to compute the interaction matrix from the MicroCRM model matrices C and D.
@@ -428,8 +428,8 @@ def _adj_from_rules(model:str, rules:dict,
     ----------
     model: str
         The model type, e.g., 'MicroCRM'.
-    rules : dict
-        Dictionary containing the model rules.
+    matrices : dict
+        Dictionary containing the model matrices.
     
     Returns
     -------
@@ -442,13 +442,13 @@ def _adj_from_rules(model:str, rules:dict,
     """
     match model :
         case 'MicroCRM' :
-            # NOTE: the rules have the env node already added
-            S, M = rules['C'].shape
+            # NOTE: the matrices have the env node already added
+            S, M = matrices['C'].shape
             Ms = np.zeros(shape=(M, S, 2), dtype=np.int8)
             for i in range(S) :
-                resources_consumed = np.where(rules['C'][i, :] > 0)[0]
-                resources_toxic = np.where(rules['E'][i, :] < 0)[0]
-                resources_produced = np.unique(np.where(rules['D'][i][:, resources_consumed] > 0)[0])
+                resources_consumed = np.where(matrices['C'][i, :] > 0)[0]
+                resources_toxic = np.where(matrices['E'][i, :] < 0)[0]
+                resources_produced = np.unique(np.where(matrices['D'][i][:, resources_consumed] > 0)[0])
                 Ms[resources_consumed, i, 0] = 1
                 Ms[resources_produced, i, 1] = 1
                 Ms[resources_toxic, i, 0] = -1
@@ -550,18 +550,18 @@ def _adj_from_rules(model:str, rules:dict,
                             adj[u, v] = data['weight']
 
         case 'Lotka Volterra' :
-            S = len(rules['mu'])
+            S = len(matrices['mu'])
 
             adj = np.zeros(shape=(S, S), dtype=np.int8)
-            adj[rules['alpha'] > 0] = 1
-            adj[rules['alpha'] < 0] = -1
+            adj[matrices['alpha'] > 0] = 1
+            adj[matrices['alpha'] < 0] = -1
             adj_U = ((adj != 0) | (adj.T != 0)).astype(np.int8)
             edge_list = None
 
-            # Add fictitious environment node to the rules
-            rules['mu'] = np.append(rules['mu'], 0)
-            rules['alpha'] = np.vstack((rules['alpha'], np.zeros(S)))
-            rules['alpha'] = np.hstack((rules['alpha'], np.zeros((S+1, 1))))
+            # Add fictitious environment node to the matrices
+            matrices['mu'] = np.append(matrices['mu'], 0)
+            matrices['alpha'] = np.vstack((matrices['alpha'], np.zeros(S)))
+            matrices['alpha'] = np.hstack((matrices['alpha'], np.zeros((S+1, 1))))
         case _ :
             raise ValueError(f"Model <{model}> not implemented! Please choose one from: {MODELS}")
 

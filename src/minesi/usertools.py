@@ -15,7 +15,7 @@ from rich.console import Console
 from rich.progress import Progress, TextColumn, BarColumn, TaskProgressColumn, TimeElapsedColumn
 
 from .core import Experiment, CrossectionalExperiment, LongitudinalExperiment
-from ._methods import _adj_from_rules, _dydt
+from ._methods import _adj_from_matrices, _dydt
 from ._config import PARAMS_DIMS
 
 @contextmanager
@@ -151,39 +151,39 @@ def load(path:str, verbose:bool=False, check_adj:bool=True) -> 'Experiment' :
             params = None
             progress.update(task_load_params, advance=5, refresh=True)
 
-        ## Load rules if file is present
-        if os.path.exists(os.path.join(path, 'rules')) :
-            rules = {}
-            files = os.listdir(os.path.join(path, 'rules'))
+        ## Load matrices if file is present
+        if os.path.exists(os.path.join(path, 'matrices')) :
+            matrices = {}
+            files = os.listdir(os.path.join(path, 'matrices'))
             for file in files :
                 rule_name = file[:-4]
                 if metadata['format'] == 'dense' :
-                    with np.load(os.path.join(path, 'rules', file), allow_pickle=False) as rule_data :
+                    with np.load(os.path.join(path, 'matrices', file), allow_pickle=False) as rule_data :
                         if not rule_data.files :
-                            raise ValueError(f"File <{os.path.join(path, 'rules', file)}> is not a valid rules file. Please check the file path and contents.")
+                            raise ValueError(f"File <{os.path.join(path, 'matrices', file)}> is not a valid matrices file. Please check the file path and contents.")
                         else :
-                            rules[rule_name] = rule_data['value']
+                            matrices[rule_name] = rule_data['value']
                 elif metadata['format'] == 'sparse' :
-                    rules[rule_name] = sp.load_npz(os.path.join(path, 'rules', file))
+                    matrices[rule_name] = sp.load_npz(os.path.join(path, 'matrices', file))
         else :
-            rules = None
+            matrices = None
 
         ## Determine dimensions
         num_samples = metadata['num_samples']
         num_taxa = metadata['num_taxa']
         num_resources = None
         
-        # Obtain adjacency from rules
+        # Obtain adjacency from matrices
         if check_adj :
             if params is not None :
-                task_adj_from_rules = progress.add_task("[cyan]Checking adjacency from rules...", total=None)
-                adj_from_rules, adj_U_from_rules, edge_list = _adj_from_rules(model=metadata['model'],
-                                                                rules={'C': params['C'],
-                                                                        'D': params['D'],
-                                                                        'E': params['E']})
-                progress.update(task_adj_from_rules, refresh=True)
-                if not (adj_U == adj_U_from_rules).all() :
-                    raise LoadError("The adjacency matrix loaded from file does not match the one obtained from the metabolic rules.")
+                task_adj_from_matrices = progress.add_task("[cyan]Checking adjacency from matrices...", total=None)
+                adj_from_matrices, adj_U_from_matrices, edge_list = _adj_from_matrices(model=metadata['model'],
+                                                                matrices={'C': params['C'],
+                                                                          'D': params['D'],
+                                                                          'E': params['E']})
+                progress.update(task_adj_from_matrices, refresh=True)
+                if not (adj_U == adj_U_from_matrices).all() :
+                    raise LoadError("The adjacency matrix loaded from file does not match the one obtained from the metabolic matrices.")
             else :
                 edge_list = None    
         else :
@@ -236,10 +236,10 @@ def load(path:str, verbose:bool=False, check_adj:bool=True) -> 'Experiment' :
             exp.dydt = _dydt
         else :
             exp.params = None
-        if rules is not None :
-            _, num_resources = rules['C'].shape
+        if matrices is not None :
+            _, num_resources = matrices['C'].shape
             exp.num_resources = num_resources
-            exp.rules = rules
+            exp.matrices = matrices
         exp.format = metadata['format'] if metadata['format'] is not None else None
         exp.preset = metadata['preset'] if metadata['preset'] is not None else None
         if y_current is not None :
@@ -375,38 +375,38 @@ def _load_no_pgr(path:str, verbose:bool=False, check_adj:bool=True) -> 'Experime
     else :
         params = None
 
-    ## Load rules if file is present
-    if os.path.exists(os.path.join(path, 'rules')) :
-        rules = {}
-        files = os.listdir(os.path.join(path, 'rules'))
+    ## Load matrices if file is present
+    if os.path.exists(os.path.join(path, 'matrices')) :
+        matrices = {}
+        files = os.listdir(os.path.join(path, 'matrices'))
         for file in files :
             rule_name = file[:-4]
             if metadata['format'] == 'dense' :
-                with np.load(os.path.join(path, 'rules', file), allow_pickle=False) as rule_data :
+                with np.load(os.path.join(path, 'matrices', file), allow_pickle=False) as rule_data :
                     if not rule_data.files :
-                        raise ValueError(f"File <{os.path.join(path, 'rules', file)}> is not a valid rules file. Please check the file path and contents.")
+                        raise ValueError(f"File <{os.path.join(path, 'matrices', file)}> is not a valid matrices file. Please check the file path and contents.")
                     else :
-                        rules[rule_name] = rule_data['value']
+                        matrices[rule_name] = rule_data['value']
             elif metadata['format'] == 'sparse' :
-                rules[rule_name] = sp.load_npz(os.path.join(path, 'rules', file))
+                matrices[rule_name] = sp.load_npz(os.path.join(path, 'matrices', file))
     else :
-        rules = None
+        matrices = None
 
     ## Determine dimensions
     num_samples = metadata['num_samples']
     num_taxa = metadata['num_taxa']
     num_resources = None
     
-    # Obtain adjacency from rules
+    # Obtain adjacency from matrices
     if check_adj :
         if params is not None :
-            adj_from_rules, adj_U_from_rules, edge_list = _adj_from_rules(model=metadata['model'],
-                                                            rules={'C': params['C'],
-                                                                    'D': params['D'],
-                                                                    'E': params['E']})
-            if not (adj_U == adj_U_from_rules).all() :
+            adj_from_matrices, adj_U_from_matrices, edge_list = _adj_from_matrices(model=metadata['model'],
+                                                            matrices={'C': params['C'],
+                                                                      'D': params['D'],
+                                                                      'E': params['E']})
+            if not (adj_U == adj_U_from_matrices).all() :
                 pass
-                #raise LoadError("The adjacency matrix loaded from file does not match the one obtained from the metabolic rules.")
+                #raise LoadError("The adjacency matrix loaded from file does not match the one obtained from the metabolic matrices.")
         else :
             edge_list = None    
     else :
@@ -458,10 +458,10 @@ def _load_no_pgr(path:str, verbose:bool=False, check_adj:bool=True) -> 'Experime
         exp.dydt = _dydt
     else :
         exp.params = None
-    if rules is not None :
-        _, num_resources = rules['C'].shape
+    if matrices is not None :
+        _, num_resources = matrices['C'].shape
         exp.num_resources = num_resources
-        exp.rules = rules
+        exp.matrices = matrices
     exp.format = metadata['format'] if metadata['format'] is not None else None
     exp.preset = metadata['preset'] if metadata['preset'] is not None else None
     if y_current is not None :

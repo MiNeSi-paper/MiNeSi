@@ -12,7 +12,7 @@ for fraction in fractions :
         for n_res in num_resources :
             exp = mns.CrossectionalExperiment(num_samples=100, num_taxa=200, seed=42, ensure_viability=False, verbose=True)
             exp.generate_network(topology='BA', topology_params={'m':2}, competition_ratio=.1, toxic_ratio=0.)
-            exp.generate_rules(motifs=True, format='sparse')
+            exp.generate_matrices(motifs=True, format='sparse')
             exp.make_dynamics(params={'intake':'monod', 'l':leak})
             exp.initialize_samples(species_per_sample=fraction, force_no_fill=True)
             perts = np.zeros((exp.num_samples, exp.num_resources))

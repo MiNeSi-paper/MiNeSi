@@ -36,7 +36,7 @@ $ mns sim [OPTIONS] COMMAND [ARGS]...
 * `init-cross`: Initialize a crossectional experiment with...
 * `init-long`: Initialize a longitudinal experiment with...
 * `network`: Generate interaction network for a given...
-* `rules`: Generate model rules for a given experiment.
+* `matrices`: Generate model matrices for a given experiment.
 * `dynamics`: Make dynamics for a given experiment.
 * `colonize`: Initialize samples for a given experiment.
 * `pert-resources`: Perturb resources in a given experiment.
@@ -61,7 +61,7 @@ $ mns sim init-cross [OPTIONS]
 * `-s, --num-samples INTEGER`: Number of samples to simulate.  [required]
 * `-t, --num-taxa INTEGER`: Number of taxa to simulate.
 * `-a, --adj PATH`: Path to adjacency matrix file [.tsv, .csv] (no header) defining the interactions between taxa.
-* `-r, --rules PATH`: Path to rules matrices file [.json] defining the MicroCR+ model.
+* `-m, --matrices PATH`: Path to model matrices file [.json] defining the MicroCR+ model.
 * `-d, --seed INTEGER`: Random seed for reproducibility.  [default: 42]
 * `-e, --ensure-viability`: Whether to ensure that the initialized community is viable.
 * `-o, --output TEXT`: Path to save the initialized experiment.  [required]
@@ -83,7 +83,7 @@ $ mns sim init-long [OPTIONS]
 * `-T, --timepoints INTEGER`: List of time points to simulate.  [required]
 * `-t, --num-taxa INTEGER`: Number of taxa to simulate.
 * `-a, --adj PATH`: Adjacency matrix defining the interactions between taxa.
-* `-r, --rules PATH`: Rules matrices defining the MicroCR+ model.
+* `-m, --matrices PATH`: Path to model matrices file [.json] defining the MicroCR+ model.
 * `-d, --seed INTEGER`: Random seed for reproducibility.  [default: 42]
 * `-e, --ensure-viability`: Whether to ensure that the initialized community is viable.
 * `-o, --output TEXT`: Path to save the initialized experiment.  [required]
@@ -113,14 +113,14 @@ $ mns sim network [OPTIONS] EXP_PATH
 * `-o, --output PATH`: Path to save the generated interaction network.  [default: (input experiment path)]
 * `--help`: Show this message and exit.
 
-### `mns sim rules`
+### `mns sim matrices`
 
-Generate model rules for a given experiment.
+Generate model matrices for a given experiment.
 
 **Usage**:
 
 ```console
-$ mns sim rules [OPTIONS] EXP_PATH
+$ mns sim matrices [OPTIONS] EXP_PATH
 ```
 
 **Arguments**:
@@ -129,8 +129,8 @@ $ mns sim rules [OPTIONS] EXP_PATH
 
 **Options**:
 
-* `-m, --motifs`: Whether to use motifs detection when generating model rules.
-* `-f, --format TEXT`: Format of the generated rules (e.g., rule-based, interaction-matrix, etc.).  [default: auto]
+* `-m, --motifs`: Whether to use motifs detection when generating model matrices.
+* `-f, --format TEXT`: Format of the generated matrices (e.g., rule-based, interaction-matrix, etc.).  [default: auto]
 * `--motifs-params TEXT`: Comma separated list of key value pairs, separated by colon (e.g. p:1).
 * `--energy-resource-method TEXT`: Method to calculate resources energy content.
 * `--energy-resource-params TEXT`: Comma separated list of key value pairs, separated by colon (e.g. p:1).

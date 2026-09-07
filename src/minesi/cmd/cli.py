@@ -5,7 +5,7 @@ from rich.traceback import install
 
 from .init import init_cross, init_long
 from .network import network
-from .rules import rules
+from .matrices import matrices
 from .dynamics import dynamics
 from .colonize import colonize
 from .pert import pert_resources, pert_taxa, set_pert
@@ -60,7 +60,7 @@ def full(type_exp:str = typer.Option(..., "--type", "-t", help="Type of experime
 sim_app.command(name="init-cross", context_settings={"help_option_names": ["-h", "--help"]}, no_args_is_help=True)(init_cross)
 sim_app.command(name="init-long", context_settings={"help_option_names": ["-h", "--help"]}, no_args_is_help=True)(init_long)
 sim_app.command(name="network", context_settings={"help_option_names": ["-h", "--help"]}, no_args_is_help=True)(network)
-sim_app.command(name="rules", context_settings={"help_option_names": ["-h", "--help"]}, no_args_is_help=True)(rules)
+sim_app.command(name="matrices", context_settings={"help_option_names": ["-h", "--help"]}, no_args_is_help=True)(matrices)
 sim_app.command(name="dynamics", context_settings={"help_option_names": ["-h", "--help"]}, no_args_is_help=True)(dynamics)
 sim_app.command(name="colonize", context_settings={"help_option_names": ["-h", "--help"]}, no_args_is_help=True)(colonize)
 sim_app.command(name="pert-resources", context_settings={"help_option_names": ["-h", "--help"]}, no_args_is_help=True)(pert_resources)

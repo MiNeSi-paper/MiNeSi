@@ -11,7 +11,7 @@ env_comm_map = {'A' : [0, 1], 'B' : [2, 3], 'C' : [1, 3]}
 
 env = mns.CrossectionalExperiment(num_samples=100, num_taxa=200, seed=42, ensure_viability=False, verbose=True)
 env.generate_network(topology='SBM', topology_params={'n':4, 'p_intra':.5, 'p_inter':.01}, competition_ratio=.6, toxic_ratio=.05)
-env.generate_rules(motifs=True, format='sparse')
+env.generate_matrices(motifs=True, format='sparse')
 env.make_dynamics(params={'intake':'linear'})
 env.initialize_samples(species_per_sample=.9)
 

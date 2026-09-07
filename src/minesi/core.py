@@ -19,8 +19,8 @@ from rich.logging import RichHandler
 from rich.prompt import Confirm
 from rich.theme import Theme
 
-from ._methods._network_generation import _generate_network, _network_postprocessing, _adj_from_rules, _find_communities
-from ._methods._rules import _make_micrm_rules, _make_LV_rules
+from ._methods._network_generation import _generate_network, _network_postprocessing, _adj_from_matrices, _find_communities
+from ._methods._matrices import _make_micrm_matrices
 from ._methods._init_samples import _colonization, _init_taxa
 from ._methods._dynamics import _make_micrm, _make_LV, _dydt, _dydt_cp, _dydt_cps
 from ._methods._solver import _solve, _solve_gpu
@@ -36,13 +36,13 @@ from ._utils._validation import _validate_array
 from ._utils import ObservableArray, _is_interactive
 
 from ._backend import GPU_AVAILABLE
-from ._config import DEFAULT_PARAMS, PARAMS_DIMS, MODELS, MODELS_RULES
+from ._config import DEFAULT_PARAMS, PARAMS_DIMS, MODELS, MODELS_MATRICES
 from ._methods._dynamics import _opt_intake, _opt_reg, _opt_supply, _opt_cost
 
 _STATES_ORDERS = {
     'Initialized': 0,
     'Interaction network generated': 1,
-    'Rules generated': 2,
+    'Matrices generated': 2,
     'Dynamics generated': 3,
     'Samples initialized': 4,
     'Perturbed': 5,
@@ -79,14 +79,14 @@ class Experiment() :
                   'preset', 'count_table', 'libsizes', 'taxa_names']
     
     def __init__(self, num_samples:int, num_taxa:int=None, adj:np.ndarray|nx.DiGraph=None,
-                 rules:dict[Any]=None, seed:int=None, verbose:bool=False, ensure_viability:bool=None) -> None :
+                 matrices:dict[Any]=None, seed:int=None, verbose:bool=False, ensure_viability:bool=None) -> None :
         """
         Initialize the Experiment.
         Parameters
         ----------
         adj : np.ndarray, optional
             Adjacency matrix representing the connections between species (default is None).
-        rules : dict[Any], optional
+        matrices : dict[Any], optional
             Dictionary containintg the model specific parameters.
         """
         # Check generale parameters type
@@ -144,8 +144,8 @@ class Experiment() :
         if adj is not None :
             # NOTE assume that there is no env node in the adjacency matrix provided
             self.logger.info("Setting up experiment from adjacency matrix")
-            if rules is not None and any((rule is not None for rule in rules.values())) :
-                self.logger.warning("You provided both the adacency matrix and model rules, this is not supported. Using only the adjacency matrix to setup the experiment.")
+            if matrices is not None and any((rule is not None for rule in matrices.values())) :
+                self.logger.warning("You provided both the adacency matrix and model matrices, this is not supported. Using only the adjacency matrix to setup the experiment.")
             
             if isinstance(adj, nx.DiGraph) :
                 adj = nx.to_numpy_array(adj)
@@ -177,27 +177,27 @@ class Experiment() :
                 self.logger.warning("Viability check is disabled. Note that without the check some taxa may die in all the experiment samples.")
             self._state = 'Interaction network generated'
 
-        ## Experiment initialized from model rules
-        elif rules is not None :
-            # NOTE assume that there is no env node in the rules provided
-            self.logger.info("Setting up experiment from model rules.")
-            if not isinstance(rules, dict) :
-                raise TypeError("Rules must be provided as a dictionary.")
+        ## Experiment initialized from model matrices
+        elif matrices is not None :
+            # NOTE assume that there is no env node in the matrices provided
+            self.logger.info("Setting up experiment from model matrices.")
+            if not isinstance(matrices, dict) :
+                raise TypeError("Matrices must be provided as a dictionary.")
 
-            self._detect_model(rules)       # this also sets self.num_resources, self.num_taxa
-            self.adj, self.adj_U, self.edge_list = _adj_from_rules(model=self._model, rules=rules, logger=self.logger)
-            self.rules = rules
-            self._state = 'Rules generated'
+            self._detect_model(matrices)       # this also sets self.num_resources, self.num_taxa
+            self.adj, self.adj_U, self.edge_list = _adj_from_matrices(model=self._model, matrices=matrices, logger=self.logger)
+            self.matrices = matrices
+            self._state = 'Matrices generated'
             if ensure_viability is not None and ensure_viability :
-                self.logger.warning("Viability check not supported for initialization from model rules.")
+                self.logger.warning("Viability check not supported for initialization from model matrices.")
             self.ensure_viability = False
             self.resources_names = np.array([f'R{i}' for i in range(self.num_resources)], dtype="U30")
 
         ## Experiment initialized from shape
         else :
             if num_taxa is None :
-                raise ValueError("If you do not provide the adjacency matrix nore the model rules you need to provide the number of species in the experiment.")
-            self.logger.info("No adjacency matrix nore model rules, you can use the generate_network() and generate_rules() methods to setup the experiment.")
+                raise ValueError("If you do not provide the adjacency matrix nore the model matrices you need to provide the number of species in the experiment.")
+            self.logger.info("No adjacency matrix nore model matrices, you can use the generate_network() and generate_matrices() methods to setup the experiment.")
 
             self.num_taxa = num_taxa
             self._state = 'Initialized'
@@ -315,13 +315,13 @@ class Experiment() :
         self._state = 'Interaction network generated'
 
     @capture_args
-    def generate_rules(self, model:str='MicroCRM', motifs:bool=True,
-                       format:str='auto', soft_mem_quota:float=None, hard_mem_quota:float=None,
-                       energy_resource_method:str="constant", energy_resource_method_params:dict={'value' : 1.},
-                       energy_taxa_method:str=None, energy_taxa_method_params:dict={},
-                       consumer_method:str="binary", consumer_method_params:dict={},
-                       metabolic_method:str="uniform", metabolic_method_params:dict={},
-                       motifs_params:dict={'cliques_method':'degeneracy'}) -> None :
+    def generate_matrices(self, model:str='MicroCRM', motifs:bool=True,
+                          format:str='auto', soft_mem_quota:float=None, hard_mem_quota:float=None,
+                          energy_resource_method:str="constant", energy_resource_method_params:dict={'value' : 1.},
+                          energy_taxa_method:str=None, energy_taxa_method_params:dict={},
+                          consumer_method:str="binary", consumer_method_params:dict={},
+                          metabolic_method:str="uniform", metabolic_method_params:dict={},
+                          motifs_params:dict={'cliques_method':'degeneracy'}) -> None :
         """
         Generate the MicroCRM matrices based on the adjacency matrix.
 
@@ -344,9 +344,9 @@ class Experiment() :
         """
         # Check state
         if _STATES_ORDERS[self._state] < _STATES_ORDERS['Interaction network generated'] :
-            raise RuntimeError("You cannot generate rules before the interaction network is generated. Please generate the network first using generate_network().")
-        elif _STATES_ORDERS[self._state] > _STATES_ORDERS['Rules generated'] :
-            raise RuntimeError("You cannot generate rules after they have been generated. Please create a new Experiment object.")
+            raise RuntimeError("You cannot generate matrices before the interaction network is generated. Please generate the network first using generate_network().")
+        elif _STATES_ORDERS[self._state] > _STATES_ORDERS['Matrices generated'] :
+            raise RuntimeError("You cannot generate matrices after they have been generated. Please create a new Experiment object.")
         
         # Check format parameters
         if format not in ['dense', 'sparse', 'auto'] :
@@ -379,22 +379,21 @@ class Experiment() :
         match model :
             case 'MicroCRM' :
                 self._model = 'MicroCRM'
-                out = _make_micrm_rules(adj=self.adj, format=format,
-                                        motifs=motifs, motifs_params=motifs_params, 
-                                        soft_mem_quota=self.soft_mem_quota,
-                                        hard_mem_quota=self.hard_mem_quota,
-                                        energy_resource_method=energy_resource_method,
-                                        energy_resource_method_params=energy_resource_method_params,
-                                        energy_taxa_method=energy_taxa_method,
-                                        energy_taxa_method_params=energy_taxa_method_params,
-                                        consumer_method=consumer_method,
-                                        consumer_method_params=consumer_method_params,
-                                        metabolic_method=metabolic_method,
-                                        metabolic_method_params=metabolic_method_params,
-                                        logger=self.logger, rng=self._numpy_rng)
-                rules, self.format, self.edge_list, self.reactions = out
+                out = _make_micrm_matrices(adj=self.adj, format=format,
+                                           motifs=motifs, motifs_params=motifs_params,
+                                           hard_mem_quota=self.hard_mem_quota,
+                                           energy_resource_method=energy_resource_method,
+                                           energy_resource_method_params=energy_resource_method_params,
+                                           energy_taxa_method=energy_taxa_method,
+                                           energy_taxa_method_params=energy_taxa_method_params,
+                                           consumer_method=consumer_method,
+                                           consumer_method_params=consumer_method_params,
+                                           metabolic_method=metabolic_method,
+                                           metabolic_method_params=metabolic_method_params,
+                                           logger=self.logger, rng=self._numpy_rng)
+                matrices, self.format, self.edge_list, self.reactions = out
 
-                self.num_resources = rules['C'].shape[1]
+                self.num_resources = matrices['C'].shape[1]
                 self.resources_names = np.array([f'R{i}' for i in range(self.num_resources)], dtype="U30")
 
             case 'Lotka_Volterra' :
@@ -411,7 +410,7 @@ class Experiment() :
                 if alpha_range[1] < 0 :
                     raise ValueError("Alpha range must be a tuple with the second element greater than or equal to 0.")
 
-                rules, self.format = _make_LV_rules(adj=self.adj, format=format,
+                matrices, self.format = _make_LV_matrices(adj=self.adj, format=format,
                                                     soft_mem_quota=self.soft_mem_quota, hard_mem_quota=self.hard_mem_quota,
                                                     alpha_range=alpha_range, auto_reg=auto_reg,
                                                     logger=self.logger, rng=self._numpy_rng)
@@ -421,8 +420,8 @@ class Experiment() :
                 raise NotImplementedError("For the moment MiNeSi supports only the MicroCRM model.")
                 raise ValueError(f"Model <{model}> not implemented! Please choose one from: {MODELS}")
             
-        self.rules = rules
-        self._state = 'Rules generated'
+        self.matrices = matrices
+        self._state = 'Matrices generated'
 
     @capture_args
     def make_dynamics(self, params:dict=None) -> None :
@@ -430,8 +429,8 @@ class Experiment() :
         Make the dynamics of the experiment.
         """
         # Check state
-        if _STATES_ORDERS[self._state] < _STATES_ORDERS['Rules generated'] :
-            raise RuntimeError("You cannot generate dynamics before the rules are generated. Please generate the rules first using generate_rules().")
+        if _STATES_ORDERS[self._state] < _STATES_ORDERS['Matrices generated'] :
+            raise RuntimeError("You cannot generate dynamics before the matrices are generated. Please generate the matrices first using generate_matrices().")
         elif _STATES_ORDERS[self._state] > _STATES_ORDERS['Dynamics generated'] :
             raise RuntimeError("You cannot generate dynamics after they have been generated. Please create a new Experiment object.")
         
@@ -464,18 +463,18 @@ class Experiment() :
                                             break
                                     value = _validate_array(value, name=f'parameter {key}', expected_shape=expected_shape)
                                 self.params[key] = value
-                # Add rules to the parameters
-                self.params.update(self.rules)
-                del self.rules
+                # Add matrices to the parameters
+                self.params.update(self.matrices)
+                del self.matrices
                 # Make the dynamics
                 self.dydt = _dydt
                 self.params = _make_micrm(model_params=self.params, logger=self.logger)
 
             case 'Lotka_Volterra' :
                 self.params = copy.deepcopy(DEFAULT_PARAMS[self._model])
-                # Add rules to the parameters
-                self.params.update(self.rules)
-                del self.rules
+                # Add matrices to the parameters
+                self.params.update(self.matrices)
+                del self.matrices
                 self.dydt = _make_LV(model_params=self.params)
             case _ :
                 raise ValueError(f"Method for the <{self._model}> model not implemented! Please choose one of these models: {MODELS}")
@@ -944,23 +943,23 @@ class Experiment() :
             self.N[i] = self.N_traj[idx, :]
             self.R[i] = self.R_traj[idx, :]
 
-    def _detect_model(self, rules:dict[Any]) -> None :
+    def _detect_model(self, matrices:dict[Any]) -> None :
         """
-        Internal method to determine the model from the rules dictionary
+        Internal method to determine the model from the matrices dictionary
         """
         # Determine the model
         detected_model = None
-        for model, rules_list in MODELS_RULES.items() :
-            if all((rule in rules_list for rule in rules.keys())) :
+        for model, matrices_list in MODELS_MATRICES.items() :
+            if all((rule in matrices_list for rule in matrices.keys())) :
                 detected_model = model
-                if any(rule is None for rule in rules.values()) :
-                    raise ValueError(f"Model <{detected_model}> detected but some rules are not defined.")
+                if any(rule is None for rule in matrices.values()) :
+                    raise ValueError(f"Model <{detected_model}> detected but some matrices are not defined.")
                 break
         if detected_model is None :
-            raise ValueError(f"Provided rules are not valid for any of the supported models: {MODELS_RULES}.")
+            raise ValueError(f"Provided matrices are not valid for any of the supported models: {MODELS_MATRICES}.")
         
-        # Check dimensions of the rules
-        for rule_name, rule_value in rules.items() :
+        # Check dimensions of the matrices
+        for rule_name, rule_value in matrices.items() :
             for shape, params in PARAMS_DIMS[detected_model].items() :
                 if rule_name in params :
                     if not isinstance(rule_value, np.ndarray) :
@@ -971,75 +970,75 @@ class Experiment() :
         # Determine the number of species and resources
         match detected_model :
             case 'MicroCRM' :
-                num_taxa, num_resources = rules['C'].shape
+                num_taxa, num_resources = matrices['C'].shape
 
                 # Check if the energy conservation law is satisfied
                 add_waiste = False
                 i = 0
                 while not add_waiste and i < num_taxa :
-                    consumed = np.where(rules['C'][i, :] > 0)[0]
-                    toxic = np.where(rules['E'][i, :] < 0)[0]
+                    consumed = np.where(matrices['C'][i, :] > 0)[0]
+                    toxic = np.where(matrices['E'][i, :] < 0)[0]
                     consumed = np.setdiff1d(consumed, toxic)
                     # here we check only if there is one resource that is consumed but not secreted at all
                     # to see if we need to add the waste metabolite
-                    add_waiste = np.any(np.sum(rules['D'][i, :, consumed], axis=1) == 0)
+                    add_waiste = np.any(np.sum(matrices['D'][i, :, consumed], axis=1) == 0)
                     i += 1
                     
                 if add_waiste :
-                    # Update rules dimensions to account for env node and waste metabolite
+                    # Update matrices dimensions to account for env node and waste metabolite
                     C = np.zeros((num_taxa+1, num_resources+1))
-                    C[:-1, :-1] = rules['C']
+                    C[:-1, :-1] = matrices['C']
                     C[-1, -1] = 1               # env node consumes waiste resource
-                    rules['C'] = C
+                    matrices['C'] = C
                     E = np.zeros((num_taxa+1, num_resources+1))
-                    E[:-1, :-1] = rules['E']
+                    E[:-1, :-1] = matrices['E']
                     E[-1, -1] = 1               # env node consumes waiste resource
-                    rules['E'] = E
+                    matrices['E'] = E
                     D = np.zeros((num_taxa+1, num_resources+1, num_resources+1))
-                    D[:-1, :-1, :-1] = rules['D']
-                    rules['D'] = D
+                    D[:-1, :-1, :-1] = matrices['D']
+                    matrices['D'] = D
                     num_resources += 1
                 else :
                     # Add only the env node
                     C = np.zeros((num_taxa+1, num_resources))
-                    C[:-1, :] = rules['C']
-                    rules['C'] = C
+                    C[:-1, :] = matrices['C']
+                    matrices['C'] = C
                     E = np.zeros((num_taxa+1, num_resources))
-                    E[:-1, :] = rules['E']
-                    rules['E'] = E
+                    E[:-1, :] = matrices['E']
+                    matrices['E'] = E
                     D = np.zeros((num_taxa+1, num_resources, num_resources))
-                    D[:-1, :, :] = rules['D']
-                    rules['D'] = D
+                    D[:-1, :, :] = matrices['D']
+                    matrices['D'] = D
 
-                # correct the rules to satisfy the energy conservation law
+                # correct the matrices to satisfy the energy conservation law
                 for i in range(num_taxa) :
-                    consumed = np.where(rules['C'][i, :] > 0)[0]
-                    toxic = np.where(rules['E'][i, :] < 0)[0]
+                    consumed = np.where(matrices['C'][i, :] > 0)[0]
+                    toxic = np.where(matrices['E'][i, :] < 0)[0]
                     consumed = np.setdiff1d(consumed, toxic)
                     # ensure that toxic resources are not converted into byproducts
-                    if np.any(rules['D'][i, :, toxic] != 0) :
+                    if np.any(matrices['D'][i, :, toxic] != 0) :
                         self.logger.warning(f"Looking at taxon {i}, toxic resources are converted into byproducts. This is not supported by the model, setting <D[{i}, :, toxic]=0.>.")
-                        rules['D'][i, :, toxic] = 0.
+                        matrices['D'][i, :, toxic] = 0.
                     # find resources that are consumed and do not conserve energy
-                    idx_no_conservation = np.where(np.round(np.sum(rules['D'][i, :, consumed], axis=1), 2) != 1.)[0]
+                    idx_no_conservation = np.where(np.round(np.sum(matrices['D'][i, :, consumed], axis=1), 2) != 1.)[0]
                     if len(idx_no_conservation) > 0 :
                         self.logger.warning(f"Energy conservation law not satisfied for taxon {i}")
                         # there are 2 cases: resources is not secreted at all or secreted but not conserving energy
                         ## case 1: resource is not secreted at all: add waiste to env
-                        idx_no_secretion = np.where(np.sum(rules['D'][i, :, consumed], axis=1) == 0)[0]
+                        idx_no_secretion = np.where(np.sum(matrices['D'][i, :, consumed], axis=1) == 0)[0]
                         if len(idx_no_secretion) > 0 :
                             # add secretion of the waste metabolite
-                            rules['D'][i, -1, idx_no_secretion] = 1.
+                            matrices['D'][i, -1, idx_no_secretion] = 1.
                         
                         ## case 2: resource is secreted but not conserving energy: rescale to 1
                         idx_no_conservation = np.setdiff1d(idx_no_conservation, idx_no_secretion)
                         if len(idx_no_conservation) > 0 :
                             # normalize to sum one
-                            rules['D'][i, :, consumed[idx_no_conservation]] /= np.sum(rules['D'][i, :, consumed[idx_no_conservation]], axis=1)
+                            matrices['D'][i, :, consumed[idx_no_conservation]] /= np.sum(matrices['D'][i, :, consumed[idx_no_conservation]], axis=1)
 
             case 'Lotka_Volterra' :
                 raise NotImplementedError("For the moment MiNeSi supports only the MicroCRM model.")
-                num_taxa, num_resources = rules['mu'].shape[0], 0
+                num_taxa, num_resources = matrices['mu'].shape[0], 0
             case _ :
                 raise NotImplementedError("For the moment MiNeSi supports only the MicroCRM model.")
                 raise ValueError(f"Model <{detected_model}> not recognized. Please choose one of {MODELS}.")
@@ -1204,9 +1203,9 @@ class CrossectionalExperiment(Experiment) :
     """
     @capture_args
     def __init__(self, num_samples:int, num_taxa:int=None, adj:np.ndarray=None,
-                 rules:dict[Any]=None, seed:int=None, verbose:bool=False, ensure_viability:bool=None) -> None :
+                 matrices:dict[Any]=None, seed:int=None, verbose:bool=False, ensure_viability:bool=None) -> None :
         super().__init__(num_samples=num_samples, num_taxa=num_taxa,
-                         adj=adj, rules=rules, seed=seed, verbose=verbose, ensure_viability=ensure_viability)
+                         adj=adj, matrices=matrices, seed=seed, verbose=verbose, ensure_viability=ensure_viability)
         
     @Experiment.T.setter
     def T(self, value:np.ndarray|list) -> None :
@@ -1431,12 +1430,12 @@ class LongitudinalExperiment(Experiment) :
     """
     @capture_args
     def __init__(self, num_samples:int, T:np.ndarray|list, nt:int|float=None, num_taxa:int=None,
-                 adj:np.ndarray=None, rules:dict[Any]=None, seed:int=None, ensure_viability:bool=None, verbose:bool=False) -> None :
+                 adj:np.ndarray=None, matrices:dict[Any]=None, seed:int=None, ensure_viability:bool=None, verbose:bool=False) -> None :
         """
         Initialize the LongitudinalExperiment.
         """
         super().__init__(num_samples=num_samples, num_taxa=num_taxa,
-                         adj=adj, rules=rules, seed=seed, ensure_viability=ensure_viability, verbose=verbose)
+                         adj=adj, matrices=matrices, seed=seed, ensure_viability=ensure_viability, verbose=verbose)
 
         # Handle time points, in longitudinal experiments T must have more than one time point
         if isinstance(T, (int, float)) :

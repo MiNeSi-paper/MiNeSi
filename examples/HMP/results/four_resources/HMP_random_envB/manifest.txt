@@ -1,6 +1,6 @@
 __init__ : {'args': (), 'kwargs': {'num_samples': 100, 'num_taxa': 200, 'seed': 42, 'ensure_viability': False, 'verbose': True}}
 generate_network : {'args': (), 'kwargs': {'topology': 'ER', 'topology_params': {'p': 0.105}, 'competition_ratio': 0.6, 'toxic_ratio': 0.05, 'communities': 'spectral', 'n_clusters': 4, 'affinity': 'precomputed', 'assign_labels': 'kmeans'}}
-generate_rules : {'args': (), 'kwargs': {'motifs': True, 'format': 'sparse'}}
+generate_matrices : {'args': (), 'kwargs': {'motifs': True, 'format': 'sparse'}}
 make_dynamics : {'args': (), 'kwargs': {'params': {'intake': 'linear'}}}
 initialize_samples : {'args': (), 'kwargs': {'species_per_sample': 0.9}}
 perturbe_resources : {'args': (), 'kwargs': {'num_groups': 100, 'perturbations': array([[0., 0., 0., ..., 0., 0., 0.],

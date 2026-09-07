@@ -21,7 +21,7 @@ degree_values = np.sort(list(degrees.values()))
 quant = np.quantile(degree_values, [0.85, 0.95])
 nodes_in_quant = [node for node, degree in degrees.items() if quant[0] <= degree < quant[1]]
 sample_hub_map = {i : np.random.choice(nodes_in_quant, size=args.nhubs, replace=False) for i in range(exp.num_samples)}
-exp.generate_rules(format='sparse')
+exp.generate_matrices(format='sparse')
 exp.make_dynamics(params={'intake':'monod', 'l':args.leak})
 initial_abundances = np.zeros((exp.num_taxa, exp.num_samples))
 for i in range(exp.num_samples) :

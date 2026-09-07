@@ -49,12 +49,12 @@ def run_experiment(experiment_type:str, warmup:bool=False, save:bool=False, path
         for key in kwargs_network :
             kwargs.pop(key, None)
 
-    # If needed generate the rules 
+    # If needed generate the matrices 
     if experiment._state == 'Interaction network generated' :
-        rules_gen_args = inspect.signature(experiment.generate_rules).parameters.keys()
-        kwargs_rules = {key : value for key, value in kwargs.items() if key in rules_gen_args}
-        experiment.generate_rules(**kwargs_rules)
-        for key in kwargs_rules :
+        matrices_gen_args = inspect.signature(experiment.generate_matrices).parameters.keys()
+        kwargs_matrices = {key : value for key, value in kwargs.items() if key in matrices_gen_args}
+        experiment.generate_matrices(**kwargs_matrices)
+        for key in kwargs_matrices :
             kwargs.pop(key, None)
 
     # Make the model dynamics
@@ -175,11 +175,11 @@ def iterate_experiment(experiment:Experiment, n_iters:int, seeds:Iterable=None,
         gen_net_kwargs = experiment._captured_calls['generate_network']['kwargs']
         for exp in experiments :
             exp.generate_network(*gen_net_args, **gen_net_kwargs)
-    if 'generate_rules' in experiment._captured_calls.keys() :
-        gen_rules_args = experiment._captured_calls['generate_rules']['args']
-        gen_rules_kwargs = experiment._captured_calls['generate_rules']['kwargs']
+    if 'generate_matrices' in experiment._captured_calls.keys() :
+        gen_matrices_args = experiment._captured_calls['generate_matrices']['args']
+        gen_matrices_kwargs = experiment._captured_calls['generate_matrices']['kwargs']
         for exp in experiments :
-            exp.generate_rules(*gen_rules_args, **gen_rules_kwargs)
+            exp.generate_matrices(*gen_matrices_args, **gen_matrices_kwargs)
 
     # Make the model dynamics
     make_dyn_args = experiment._captured_calls['make_dynamics']['args']

@@ -7,18 +7,18 @@ import numpy as np
 import sparse as sp
 import networkx as nx
 
-## MicroCRM model rules
+## MiCRM+ model matrices
 
-def _make_micrm_rules(adj:np.ndarray, format:str, motifs:bool, motifs_params:dict,
-                      soft_mem_quota:float, hard_mem_quota:float,
-                      energy_resource_method:str, energy_resource_method_params:dict,
-                      energy_taxa_method:Optional[str], energy_taxa_method_params:dict,
-                      consumer_method:str, consumer_method_params:dict,
-                      metabolic_method:str, metabolic_method_params:dict,
-                      logger:Optional[logging.Logger]=None,
-                      rng:Optional[np.random.Generator]=None) -> tuple[dict[np.ndarray, np.ndarray, np.ndarray]] :
+def _make_micrm_matrices(adj:np.ndarray, format:str, motifs:bool, motifs_params:dict,
+                         hard_mem_quota:float,
+                         energy_resource_method:str, energy_resource_method_params:dict,
+                         energy_taxa_method:Optional[str], energy_taxa_method_params:dict,
+                         consumer_method:str, consumer_method_params:dict,
+                         metabolic_method:str, metabolic_method_params:dict,
+                         logger:Optional[logging.Logger]=None,
+                         rng:Optional[np.random.Generator]=None) -> tuple[dict[np.ndarray, np.ndarray, np.ndarray]] :
     """
-    Make the MicroCRM model rules based on the adjacency matrix.
+    Make the MiCRM+ model matrices based on the adjacency matrix.
     """
     S = adj.shape[0]
     Me, M = _me_association(adj, cliques=motifs, cliques_method=motifs_params['cliques_method'])
@@ -38,7 +38,7 @@ def _make_micrm_rules(adj:np.ndarray, format:str, motifs:bool, motifs_params:dic
                 format = 'sparse'
             else :
                 format = 'dense'
-        logger.info(f"Using <{format}> format for Community Rules matrices")
+        logger.info(f"Using <{format}> format for MiCRM+ matrices")
     else :
         if format == 'dense' :
             logger.warning(f"Memory usage of the dense format ({dense_mem:.2f} GB) exceeds the hard memory quota ({hard_mem_quota:.2f} GB). Switching to sparse format.")
@@ -62,13 +62,13 @@ def _make_micrm_rules(adj:np.ndarray, format:str, motifs:bool, motifs_params:dic
                          method_params=metabolic_method_params,
                          logger=logger, rng=rng)
     
-    logger.info(f"Rules matrices generated with shape: C: {C.shape}, D: {D.shape}, E: {E.shape}")
+    logger.info(f"Matrices generated with shape: C: {C.shape}, D: {D.shape}, E: {E.shape}")
                 
     return {'C': C, 'D': D, 'E': E}, format, _edge_list_from_me(Me=Me, adj=adj), reactions
 
-## Lotka Volterra model rules
+## Lotka Volterra model matrices
 
-def _make_LV_rules(adj:np.ndarray, format:str,
+def _make_LV_matrices(adj:np.ndarray, format:str,
                    soft_mem_quota:float, hard_mem_quota:float,
                    alpha_range:tuple[float, float],
                    auto_reg:float,
@@ -87,10 +87,10 @@ def _make_LV_rules(adj:np.ndarray, format:str,
         if format == 'auto' :
             sparsity = 1 - (nnz / size)
             if sparsity > .7 :
-                logger.info('Using sparse format for Community Rules matrices')
+                logger.info('Using sparse format for model matrices')
                 format = 'sparse'
             else :
-                logger.info('Using dense format for Community Rules matrices')
+                logger.info('Using dense format for model matrices')
                 format = 'dense'
     elif dense_mem > hard_mem_quota :
         if format == 'dense' or format == 'auto' :
@@ -108,7 +108,7 @@ def _make_LV_rules(adj:np.ndarray, format:str,
     if strength > threshold :
         logger.warning(f"The strength of the interactions ({strength:.2f}) is greater than the stability threshold ({threshold:.2f}) this could lead to unstable community (Way 1974 https://doi.org/10.1038/238413a0).")
 
-    # Generate rules
+    # Generate matrices
     #mu = rng.uniform(low=-1, high=1, size=S)
     mu = np.full(shape=(S,), fill_value=1/S, dtype=np.float64)
     alpha = np.zeros((S, S), dtype=np.float64)
@@ -389,7 +389,7 @@ def _energy_conversion(Ms:np.ndarray, format:str,
             case 'constant' :
                 assert 'value' in method_params_resources.keys(), "<value> Constant energy content value not provided, \n" \
                                                     "please provide a value for <value> \n" \
-                                                    r"i.e., community_rules(..., energy_resource_method_params= \{'value':<float>, ...\}, ...)"
+                                                    r"i.e., community_matrices(..., energy_resource_method_params= \{'value':<float>, ...\}, ...)"
                 E_sp = E_base * method_params_resources['value']
             case _ :
                 raise ValueError(f"Method <{method_resource}> not available to compute the sparse energy conversion matrix E! Available methods are {METHODS_RES[0]}.")
@@ -402,31 +402,31 @@ def _energy_conversion(Ms:np.ndarray, format:str,
             case 'constant' :
                 assert 'value' in method_params_resources.keys(), "<value> Constant energy content value not provided, \n" \
                                                     "please provide a value for <value> \n" \
-                                                    r"i.e., community_rules(..., energy_resource_method_params= \{'value':<float>, ...\}, ...)"
+                                                    r"i.e., community_matrices(..., energy_resource_method_params= \{'value':<float>, ...\}, ...)"
                 E = E_base.astype(np.float64)
                 E = E * method_params_resources['value']
             case 'uniform' :
                 assert 'range' in method_params_resources.keys(), "<range> Range for the uniform distribution not provided, \n" \
                                                     "please provide a value for <range> \n" \
-                                                    r"i.e., community_rules(..., energy_resource_method_params= \{'range':(<float>,<float>), ...\}, ...)"
+                                                    r"i.e., community_matrices(..., energy_resource_method_params= \{'range':(<float>,<float>), ...\}, ...)"
                 E = E_base.astype(np.float64)
                 E = E * rng.uniform(method_params_resources['range'][0], method_params_resources['range'][1], size=M)
             case 'gaussian' :
                 assert "mu" in method_params_resources.keys(), "<mu> Mean of the Gaussian distribution not provided, \n" \
                                                     "please provide a value for <mu> \n" \
-                                                    r"i.e., community_rules(..., energy_resource_method_params= \{'mu':<float>, ...\}, ...)"
+                                                    r"i.e., community_matrices(..., energy_resource_method_params= \{'mu':<float>, ...\}, ...)"
                 assert "sigma" in method_params_resources.keys(), "<sigma> Standard deviation of the Gaussian distribution not provided, \n" \
                                                     "please provide a value for <sigma> \n" \
-                                                    r"i.e., community_rules(..., energy_resource_method_params= \{'sigma':<float>, ...\}, ...)"
+                                                    r"i.e., community_matrices(..., energy_resource_method_params= \{'sigma':<float>, ...\}, ...)"
                 E = E_base.astype(np.float64)
                 E = E * rng.normal(method_params_resources['mu'], method_params_resources['sigma'], size=M)
             case 'gamma' :
                 assert "k" in method_params_resources.keys(), "<k> Shape parameter of the Gamma distribution not provided, \n" \
                                                     "please provide a value for <k> \n" \
-                                                    r"i.e., community_rules(..., energy_resource_method_params= \{'k':<float>, ...\}, ...)"
+                                                    r"i.e., community_matrices(..., energy_resource_method_params= \{'k':<float>, ...\}, ...)"
                 assert "theta" in method_params_resources.keys(), "<theta> Scale parameter of the Gamma distribution not provided, \n" \
                                                     "please provide a value for <theta> \n" \
-                                                    r"i.e., community_rules(..., energy_resource_method_params= \{'theta':<float>, ...\}, ...)"
+                                                    r"i.e., community_matrices(..., energy_resource_method_params= \{'theta':<float>, ...\}, ...)"
                 E = E_base.astype(np.float64)
                 E = E * rng.gamma(method_params_resources['k'], method_params_resources['theta'], size=M)
             case _ :
@@ -437,23 +437,23 @@ def _energy_conversion(Ms:np.ndarray, format:str,
                 case 'uniform' :
                     assert 'range' in method_params_taxa.keys(), "<range> Range for the uniform distribution not provided, \n" \
                                                         "please provide a value for <range> \n" \
-                                                        r"i.e., community_rules(..., energy_taxa_method_params= \{'range':(<float>,<float>), ...\}, ...)"
+                                                        r"i.e., community_matrices(..., energy_taxa_method_params= \{'range':(<float>,<float>), ...\}, ...)"
                     E = E * rng.uniform(method_params_taxa['range'][0], method_params_taxa['range'][1], size=S)[:, np.newaxis]
                 case 'gaussian' :
                     assert "mu" in method_params_taxa.keys(), "<mu> Mean of the Gaussian distribution not provided, \n" \
                                                         "please provide a value for <mu> \n" \
-                                                        r"i.e., community_rules(..., energy_taxa_method_params= \{'mu':<float>, ...\}, ...)"
+                                                        r"i.e., community_matrices(..., energy_taxa_method_params= \{'mu':<float>, ...\}, ...)"
                     assert "sigma" in method_params_taxa.keys(), "<sigma> Standard deviation of the Gaussian distribution not provided, \n" \
                                                         "please provide a value for <sigma> \n" \
-                                                        r"i.e., community_rules(..., energy_taxa_method_params= \{'sigma':<float>, ...\}, ...)"
+                                                        r"i.e., community_matrices(..., energy_taxa_method_params= \{'sigma':<float>, ...\}, ...)"
                     E = E * rng.normal(method_params_taxa['mu'], method_params_taxa['sigma'], size=S)[:, np.newaxis]
                 case 'gamma' :
                     assert "k" in method_params_taxa.keys(), "<k> Shape parameter of the Gamma distribution not provided, \n" \
                                                         "please provide a value for <k> \n" \
-                                                        r"i.e., community_rules(..., energy_taxa_method_params= \{'k':<float>, ...\}, ...)"
+                                                        r"i.e., community_matrices(..., energy_taxa_method_params= \{'k':<float>, ...\}, ...)"
                     assert "theta" in method_params_taxa.keys(), "<theta> Scale parameter of the Gamma distribution not provided, \n" \
                                                         "please provide a value for <theta> \n" \
-                                                        r"i.e., community_rules(..., energy_taxa_method_params= \{'theta':<float>, ...\}, ...)"
+                                                        r"i.e., community_matrices(..., energy_taxa_method_params= \{'theta':<float>, ...\}, ...)"
                     E = E * rng.gamma(method_params_taxa['k'], method_params_taxa['theta'], size=S)[:, np.newaxis]
                 case _ :
                     raise ValueError(f"Method <{method_taxa}> not implemented to compute the energy conversion matrix E! Please choose one from {METHODS_TAXA}.")
@@ -512,10 +512,10 @@ def _consumer_preferences(Ms: np.ndarray, format:str,
             case 'gaussian' :
                 assert "mu" in method_params.keys(), "<mu> Mean of the Gaussian distribution not provided, \n" \
                                                     "please provide a value for <mu> \n" \
-                                                    r"i.e., community_rules(..., consumer_method_params= \{'mu':<float>, ...\}, ...)"
+                                                    r"i.e., community_matrices(..., consumer_method_params= \{'mu':<float>, ...\}, ...)"
                 assert "sigma" in method_params.keys(), "<sigma> Standard deviation of the Gaussian distribution not provided, \n" \
                                                     "please provide a value for <sigma> \n" \
-                                                    r"i.e., community_rules(..., consumer_method_params= \{'sigma':<float>, ...\}, ...)"
+                                                    r"i.e., community_matrices(..., consumer_method_params= \{'sigma':<float>, ...\}, ...)"
                 C = np.zeros_like(C_bin, dtype=np.float64)
                 for i in range(C_bin.shape[0]):
                     non_zero_col_indices = np.nonzero(C_bin[i, :])[0]
@@ -524,10 +524,10 @@ def _consumer_preferences(Ms: np.ndarray, format:str,
             case 'gamma' :
                 assert "k" in method_params.keys(), "<k> Shape parameter of the Gamma distribution not provided, \n" \
                                                     "please provide a value for <k> \n" \
-                                                    r"i.e., community_rules(..., consumer_method_params= \{'k':<float>, ...\}, ...)"
+                                                    r"i.e., community_matrices(..., consumer_method_params= \{'k':<float>, ...\}, ...)"
                 assert "theta" in method_params.keys(), "<theta> Scale parameter of the Gamma distribution not provided, \n" \
                                                     "please provide a value for <theta> \n" \
-                                                    r"i.e., community_rules(..., consumer_method_params= \{'theta':<float>, ...\}, ...)"
+                                                    r"i.e., community_matrices(..., consumer_method_params= \{'theta':<float>, ...\}, ...)"
                 C = np.zeros_like(C_bin, dtype=np.float64)
                 for i in range(C_bin.shape[0]) :
                     non_zero_col_indices = np.nonzero(C_bin[i, :])[0]
@@ -546,8 +546,8 @@ def _metabolic_rules(Ms:np.ndarray, format:str, nnz:int,
                      logger:Optional[logging.Logger]=None,
                      rng:Optional[np.random.Generator]=None) -> np.ndarray :
     """
-    This function evaluates the metabolic rules based on the metabolite-species association matrix (Ms) and the metabolite-edge association matrix (Me).
-    It returns the metabolic rules matrix (D).
+    This function evaluates the metabolic matrices based on the metabolite-species association matrix (Ms) and the metabolite-edge association matrix (Me).
+    It returns the metabolic conversion matrix (D).
     
     :param Ms:          Metabolite-species association matrix of dimensions `((S+1) x M x 2)` where S is the number of species.
     :type Ms:           np.ndarray
@@ -555,12 +555,12 @@ def _metabolic_rules(Ms:np.ndarray, format:str, nnz:int,
     :type Me:           np.ndarray
     :param format:      Format of the `MicroCRM` model matrices, either `sparse`, `dense` or `auto`.
     :type format:       str
-    :param method:      Method to compute the metabolic rules, either `uniform` or `dirichlet`.
+    :param method:      Method to compute the metabolic conversion matrix, either `uniform` or `dirichlet`.
     :type method:       str
-    :param method_params: Parameters for the metabolic rules method, e.g., `alpha` for `dirichlet`.
+    :param method_params: Parameters for the metabolic conversion method, e.g., `alpha` for `dirichlet`.
     :type method_params: dict
     
-    :return:            Metabolic rules matrix (D) of dimensions `((S+1) x M x M)`.
+    :return:            Metabolic conversion matrix (D) of dimensions `((S+1) x M x M)`.
     :rtype:             np.ndarray
     """
     METHODS = ["uniform", "dirichlet"]
@@ -614,7 +614,7 @@ def _metabolic_rules(Ms:np.ndarray, format:str, nnz:int,
             case 'dirichlet' :
                 assert "alpha" in method_params.keys(), "<alpha> Concentration parameter of the Dirichlet distribution not provided, \n" \
                                                         "please provide a value for <alpha> \n" \
-                                                        r"i.e., community_rules(..., metabolic_method_params= \{'alpha':1D array of M <float> , ...\}, ...)"
+                                                        r"i.e., community_matrices(..., metabolic_method_params= \{'alpha':1D array of M <float> , ...\}, ...)"
                 if isinstance(method_params['alpha'], np.ndarray) and len(method_params['alpha']) == M :
                     logger.warning(f'Array for of alpha parameter is not yet implemented, setting to array of ones!')
                     alpha = 1

@@ -7840,9 +7840,9 @@ a.anchor-link {
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h3 id="Initialize-the-experiment">Initialize the experiment<a class="anchor-link" href="#Initialize-the-experiment">¶</a></h3><p>Initialization can be done in 3 ways:</p>
 <ol>
-<li>Specifying only the number of species and the number of samples (then randdomly generate the adacency matrix and the model rules)</li>
+<li>Specifying only the number of species and the number of samples (then randdomly generate the adacency matrix and the model matrices)</li>
 <li>From an adacency matrix representing the microbial interaction network</li>
-<li>From the model rules (the adacency matrix will be inferred from the rules using a reverse algorithm)</li>
+<li>From the model matrices (the adacency matrix will be inferred from the matrices using a reverse algorithm)</li>
 </ol>
 <p>Here we will use the <strong>first method</strong>, which is the simplest one.</p>
 </div>
@@ -7870,7 +7870,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
-<pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace;margin-bottom:0px"><span style="color: #7fbfbf; text-decoration-color: #7fbfbf">[12:55:01] </span><span style="color: #000080; text-decoration-color: #000080">INFO    </span> No adjacency matrix nore model rules, you can use the <span style="color: #800080; text-decoration-color: #800080; font-weight: bold">generate_network</span><span style="font-weight: bold">()</span> and        <a href="src/minesi/core.py" target="_blank"><span style="color: #7f7f7f; text-decoration-color: #7f7f7f">core.py</span></a><span style="color: #7f7f7f; text-decoration-color: #7f7f7f">:</span><a href="src/minesi/core.py#200" target="_blank"><span style="color: #7f7f7f; text-decoration-color: #7f7f7f">200</span></a>
+<pre style="white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace;margin-bottom:0px"><span style="color: #7fbfbf; text-decoration-color: #7fbfbf">[12:55:01] </span><span style="color: #000080; text-decoration-color: #000080">INFO    </span> No adjacency matrix nore model matrices, you can use the <span style="color: #800080; text-decoration-color: #800080; font-weight: bold">generate_network</span><span style="font-weight: bold">()</span> and        <a href="src/minesi/core.py" target="_blank"><span style="color: #7f7f7f; text-decoration-color: #7f7f7f">core.py</span></a><span style="color: #7f7f7f; text-decoration-color: #7f7f7f">:</span><a href="src/minesi/core.py#200" target="_blank"><span style="color: #7f7f7f; text-decoration-color: #7f7f7f">200</span></a>
 <span style="color: #7fbfbf; text-decoration-color: #7fbfbf">           </span>         <span style="color: #800080; text-decoration-color: #800080; font-weight: bold">generate_rules</span><span style="font-weight: bold">()</span> methods to setup the experiment.                                   <span style="color: #7f7f7f; text-decoration-color: #7f7f7f">           </span>
 </pre>
 </div>

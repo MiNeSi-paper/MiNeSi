@@ -2,11 +2,11 @@
 MODELS = ['MicroCRM',
           'Lotka_Volterra']
 
-MODELS_RULES = {'MicroCRM' :
-                    ['C', 'D', 'E'],
-               'Lotka_Volterra' :
-                    ['mu', 'alpha']
-              }
+MODELS_MATRICES = {'MicroCRM' :
+                        ['C', 'D', 'E'],
+                   'Lotka_Volterra' :
+                        ['mu', 'alpha']
+                  }
 
 DEFAULT_PARAMS = {'MicroCRM' :
                         {'m_max':.8, 'm_d':0.1, 'g':1, 'l':0.8, 'tau':1, 'r':1, 'nreg':10, 'nhill':2, 'sigma_max':5, 'Rss':1000, 'm':None,

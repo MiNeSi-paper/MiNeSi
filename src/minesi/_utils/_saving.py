@@ -182,17 +182,17 @@ def _save_experiment(experiment:'Experiment', path:str, compress:bool) :
             elif isinstance(experiment.params[key], sp.SparseArray) :
                 sp.save_npz(f'{path}/parameters/{key}.npz', experiment.params[key], compressed=compress)
     
-    # Save rules (if present)
-    if hasattr(experiment, 'rules') and experiment.rules is not None :
-        os.makedirs(os.path.join(path, 'rules'), exist_ok=True)
-        for key, value in experiment.rules.items() :
+    # Save matrices (if present)
+    if hasattr(experiment, 'matrices') and experiment.matrices is not None :
+        os.makedirs(os.path.join(path, 'matrices'), exist_ok=True)
+        for key, value in experiment.matrices.items() :
             if isinstance(value, np.ndarray) :
                 if compress :
-                    np.savez_compressed(f'{path}/rules/{key}.npz', value=value)
+                    np.savez_compressed(f'{path}/matrices/{key}.npz', value=value)
                 else :
-                    np.savez(f'{path}/rules/{key}.npz', value=value)
+                    np.savez(f'{path}/matrices/{key}.npz', value=value)
             elif isinstance(value, sp.SparseArray) :
-                sp.save_npz(f'{path}/rules/{key}.npz', value, compressed=compress)
+                sp.save_npz(f'{path}/matrices/{key}.npz', value, compressed=compress)
 
     # Save captured calls
     if hasattr(experiment, '_captured_calls') :
