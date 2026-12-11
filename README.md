@@ -2,6 +2,16 @@
 
 MiNeSi (Microbial Network to Simulation) is a Python toolkit for generating bacterial interaction networks, simulating consumer–resource dynamics, producing sequencing-like count tables, and visualizing/analysing results. The codebase includes simulation engines, helper utilities, plotting routines, example datasets, and CLI helpers used for the experiments in the associated manuscript.
 
+## Contents
+
+* [Highlights](#highlights)
+* [Setup](#setup)
+* [Package overview](#package-overview)
+* [Getting started](#getting-started)
+* [Using the package](#using-the-package)
+* [Output format](#output-format)
+* [License](#license)
+
 ## Highlights
 
 The notebooks containing the code to reproduce the case studies presented in the paper.
@@ -14,7 +24,7 @@ The notebooks containing the code to reproduce the case studies presented in the
 - [Testing the impact of topology of interactions in microbial communities](examples/Topology%20of%20interactions%20effect.ipynb)
 - [Sequencing count data simulation](examples/Sequencing%20count%20data%20simulation.ipynb)
 
-## Quick start
+## Setup
 
 1. Clone the repository: `git clone https://github.com/MiNeSi-paper/MiNeSi.git`
 2. Install pacakge
@@ -105,7 +115,7 @@ mns sim full -t cross -c first-run.yml -o first-minesi-sim
 
 ### Run in Docker container (suggested)
 
-In order to run MiNeSi in provided container, you can follow these steps:
+In order to run MiNeSi in provided [container](https://github.com/MiNeSi-paper/MiNeSi/pkgs/container/minesi), you can follow these steps:
 
 1. Make sure you have installed **Docker V26+** - [Download & Install Docker](https://docs.docker.com/get-docker/) on your machine
 2. Fetch docker image from GitHub container registry
@@ -127,6 +137,38 @@ docker build -t minesi:latest .
 docker build -f Dockerfile.gpu -t minesi:gpu .
 ```
 > NOTE: Dockerfile.gpu requires the installation of CUDA libraries in the container and requires arround ~20GB of disk space.
+
+### Run in a Python environment
+
+1. Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+```
+
+2. Install MiNeSi from the repository root:
+
+```bash
+pip install .
+```
+
+3. Run a simulation with the CLI:
+
+```bash
+mns sim full -t cross -c first-run.yml -o first-minesi-sim
+```
+
+You can also use MiNeSi from Python:
+
+```python
+import minesi as mns
+
+exp = mns.load("first-minesi-sim")
+print(exp.count_table)
+```
+
+
 
 ## Using the package
 
@@ -187,6 +229,10 @@ docker build -f Dockerfile.gpu -t minesi:gpu .
 - `exp.count_table`: count table after sequencing simulation
 - `exp.adj`: adjacency matrix of the directed interaction network
 - `exp.adj_U`: adjacency matrix of the undirected interaction network
+
+### CLI interface
+
+See this [document](README_typer.md) for a look at the Command Line Interface of MiNeSi powered by [typer](https://typer.tiangolo.com/).
 
 ## Output format
 
