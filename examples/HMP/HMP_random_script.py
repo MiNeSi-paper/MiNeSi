@@ -10,7 +10,7 @@ args = parser.parse_args()
 env_comm_map = {'A' : [0, 1], 'B' : [2, 3], 'C' : [1, 3]}
 np.random.seed(42)
 
-env = mns.CrossectionalExperiment(num_samples=100, num_taxa=200, seed=42, ensure_viability=False, verbose=True)
+env = mns.CrossectionalExperiment(num_samples=100, num_taxa=200, seed=42, verbose=True)
 env.generate_network(topology='ER', topology_params={'p':0.105}, competition_ratio=.6, toxic_ratio=.05, communities='spectral', n_clusters=4, affinity='precomputed', assign_labels='kmeans')
 env.generate_matrices(motifs=True, format='sparse')
 env.make_dynamics(params={'intake':'linear'})

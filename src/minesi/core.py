@@ -17,7 +17,6 @@ import networkx as nx
 from rich.console import Console
 from rich.logging import RichHandler
 from rich.prompt import Confirm
-from rich.theme import Theme
 
 from ._methods._network_generation import _generate_network, _network_postprocessing, _adj_from_matrices, _find_communities
 from ._methods._matrices import _make_micrm_matrices
@@ -79,7 +78,7 @@ class Experiment() :
                   'preset', 'count_table', 'libsizes', 'taxa_names']
     
     def __init__(self, num_samples:int, num_taxa:int=None, adj:np.ndarray|nx.DiGraph=None,
-                 matrices:dict[Any]=None, seed:int=None, verbose:bool=False, ensure_viability:bool=None) -> None :
+                 matrices:dict[Any]=None, seed:int=None, verbose:bool=False) -> None :
         """
         Initialize the Experiment.
         Parameters
@@ -92,8 +91,6 @@ class Experiment() :
         # Check generale parameters type
         if verbose is not None and not isinstance(verbose, bool) :
             raise TypeError("Verbose must be a boolean value.")
-        if ensure_viability is not None and not isinstance(ensure_viability, bool) :
-            raise TypeError("Ensure_viability must be a boolean value.")
         try :
             num_samples = int(num_samples)
         except ValueError :
@@ -118,11 +115,10 @@ class Experiment() :
         self._py_rng = random.Random(self._seed)
 
         # Set up the custom logger
-        custom_theme = Theme({"logging.level.viability": "bold dark_green"})
         if _is_interactive() :
-            self.console = Console(force_terminal=True, theme=custom_theme)
+            self.console = Console(force_terminal=True)
         else :
-            self.console = Console(width=150, force_terminal=False, theme=custom_theme)
+            self.console = Console(width=150, force_terminal=False)
         rich_handler = RichHandler(console=self.console, rich_tracebacks=True)
         logging.basicConfig(level=logging.WARNING, format="%(message)s", datefmt="[%X]", handlers=[rich_handler])
         self.logger = CustomLogger(name=f"Experiment{self._seed}", level=logging.WARNING, handlers=[rich_handler]) 
@@ -133,12 +129,6 @@ class Experiment() :
         else :
             self.logger.setLevel(logging.WARNING)
 
-        # if the experiment has only one sample disable the viability check
-        if num_samples == 1 :
-            if ensure_viability is None :
-                self.logger.viability("Viability check is disabled for experiments with only one sample.")
-            ensure_viability = False
-        
         # Setup the experiment
         ## Experiment initialized from an adjacency matrix
         if adj is not None :
@@ -168,13 +158,6 @@ class Experiment() :
             self.edge_list = None
             self.num_taxa = self.adj.shape[0] - 1
             self._model = None
-            if ensure_viability is None :
-                ensure_viability = True
-            self.ensure_viability = ensure_viability
-            if self.ensure_viability :
-                self.logger.viability("Viability check is enabled. Note that this segnificantly emproves the probability of not having empty rows in the final count table but it does not guarantee it.")
-            elif num_samples > 1 :
-                self.logger.warning("Viability check is disabled. Note that without the check some taxa may die in all the experiment samples.")
             self._state = 'Interaction network generated'
 
         ## Experiment initialized from model matrices
@@ -188,9 +171,6 @@ class Experiment() :
             self.adj, self.adj_U, self.edge_list = _adj_from_matrices(model=self._model, matrices=matrices, logger=self.logger)
             self.matrices = matrices
             self._state = 'Matrices generated'
-            if ensure_viability is not None and ensure_viability :
-                self.logger.warning("Viability check not supported for initialization from model matrices.")
-            self.ensure_viability = False
             self.resources_names = np.array([f'R{i}' for i in range(self.num_resources)], dtype="U30")
 
         ## Experiment initialized from shape
@@ -203,13 +183,6 @@ class Experiment() :
             self._state = 'Initialized'
             self._model = None
             self.edge_list = None
-            if ensure_viability is None :
-                ensure_viability = True
-            self.ensure_viability = ensure_viability
-            if self.ensure_viability :
-                self.logger.viability("Viability check is enabled. Note that this segnificantly emproves the probability of not having empty rows in the final count table but it does not guarantee it.")
-            elif num_samples > 1 :
-                self.logger.warning("Viability check is disabled. Note that without the check some taxa may die in all the experiment samples.")
 
         # Other attributes independent of the initialization mode
         self._T = np.array([0, 20])
@@ -515,7 +488,7 @@ class Experiment() :
             # Colonization
             N_bin = _colonization(species_per_sample=self.species_per_sample, B=self.num_samples,
                                   adj_U=self.adj_U, adj=self.adj, method=colonization_method,
-                                  ensure_viability=self.ensure_viability, force_no_fill=force_no_fill,
+                                  ensure_viability=False, force_no_fill=force_no_fill,
                                   logger=self.logger,
                                   rng=self._numpy_rng)
             # Initialize the taxa abundances from the preset
@@ -1059,7 +1032,6 @@ class Experiment() :
                 idx_taxa = np.argsort(n_samples_colonized)
 
                 if self.params['supply'] != 'external' :
-                    self.logger.warning('Viability check implemented only for external supply. No modifications made.')
                     return
 
                 count = 0 
@@ -1098,7 +1070,6 @@ class Experiment() :
                                     samples_to_remove.append(s)
                         samples = samples[~np.isin(samples, samples_to_remove)]
                         if len(samples) == 0 :
-                            print(f"taxon: {taxon}, samples to remove: {samples_to_remove}, n samples colonised: {n_samples_colonized[taxon]}")
                             raise RuntimeError(f"Cannot ensure viability for taxon {taxon} since all samples have been removed")
                         if np.all(self.params['Rss'][np.ix_(samples, beneficial_resources)] == 0) :
                             idx_resource = self._numpy_rng.choice(beneficial_resources, size=1)[0]
@@ -1140,7 +1111,7 @@ class Experiment() :
             case _ :
                 raise ValueError(f"Model <{self._model}> not implemented! Please choose one from: {MODELS}")
 
-        self.logger.viability(f"Made {count} alterations to the perturbations to ensure viability.")
+        self.logger.warning(f"Made {count} alterations to the perturbations to ensure viability.")
 
     def _check_n_cores(self, n_cores:int|str) -> int :
         """
@@ -1203,9 +1174,9 @@ class CrossectionalExperiment(Experiment) :
     """
     @capture_args
     def __init__(self, num_samples:int, num_taxa:int=None, adj:np.ndarray=None,
-                 matrices:dict[Any]=None, seed:int=None, verbose:bool=False, ensure_viability:bool=None) -> None :
+                 matrices:dict[Any]=None, seed:int=None, verbose:bool=False) -> None :
         super().__init__(num_samples=num_samples, num_taxa=num_taxa,
-                         adj=adj, matrices=matrices, seed=seed, verbose=verbose, ensure_viability=ensure_viability)
+                         adj=adj, matrices=matrices, seed=seed, verbose=verbose)
         
     @Experiment.T.setter
     def T(self, value:np.ndarray|list) -> None :
@@ -1244,9 +1215,6 @@ class CrossectionalExperiment(Experiment) :
         # Store function argument for plotting
         self._function = function
         
-        if self.ensure_viability :
-            self._check_experiment()
-
         if parallel :
             n_cores = super()._check_n_cores(n_cores)
             
@@ -1280,7 +1248,7 @@ class CrossectionalExperiment(Experiment) :
 
         # Extract tables and drop env node
         self._extract_tables(T=self._T)
-        self.N = self.N[:self.num_taxa, :]
+        self.N = self.N[-1, :, :]
         self.N_traj = self.N_traj[:, :self.num_taxa, :]
 
         self._state = 'Runned'
@@ -1409,7 +1377,7 @@ class CrossectionalExperiment(Experiment) :
 
         # Extract tables and drop env node
         self._extract_tables(T=self._T)
-        self.N = self.N[:self.num_taxa, :]
+        self.N = self.N[-1, :, :]
         self.N_traj = self.N_traj[:, :self.num_taxa, :]
         
         self._state = 'Runned'
@@ -1430,12 +1398,12 @@ class LongitudinalExperiment(Experiment) :
     """
     @capture_args
     def __init__(self, num_samples:int, T:np.ndarray|list, nt:int|float=None, num_taxa:int=None,
-                 adj:np.ndarray=None, matrices:dict[Any]=None, seed:int=None, ensure_viability:bool=None, verbose:bool=False) -> None :
+                 adj:np.ndarray=None, matrices:dict[Any]=None, seed:int=None, verbose:bool=False) -> None :
         """
         Initialize the LongitudinalExperiment.
         """
         super().__init__(num_samples=num_samples, num_taxa=num_taxa,
-                         adj=adj, matrices=matrices, seed=seed, ensure_viability=ensure_viability, verbose=verbose)
+                         adj=adj, matrices=matrices, seed=seed, verbose=verbose)
 
         # Handle time points, in longitudinal experiments T must have more than one time point
         if isinstance(T, (int, float)) :

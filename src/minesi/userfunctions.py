@@ -21,10 +21,10 @@ def run_experiment(experiment_type:str, warmup:bool=False, save:bool=False, path
     if experiment_type == 'cross' :
         init_args = inspect.signature(CrossectionalExperiment.__init__).parameters.keys()
         if 'kwargs' in init_args :
-            experiment = CrossectionalExperiment(ensure_viability=False, **kwargs)
+            experiment = CrossectionalExperiment(**kwargs)
         else :
             kwargs_init = {key : value for key, value in kwargs.items() if key in init_args}
-            experiment = CrossectionalExperiment(ensure_viability=False, **kwargs_init)
+            experiment = CrossectionalExperiment(**kwargs_init)
             for key in kwargs_init :
                 kwargs.pop(key, None)
     elif experiment_type == 'long' :

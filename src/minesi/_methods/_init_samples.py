@@ -178,7 +178,6 @@ def _check_colonization(selected_nodes:list[int],
                         flag = False
                         break
             if flag :   # in all the paths/samples where the target is present also at leat one toxin producer is present
-                logger.viability(f"For taxon {target} a toxin producer is present in each of the colonized samples. Removing from one colonized sample all the toxin producers.")
                 available_paths = [i for i, path in enumerate(paths) if target in path]
                 selected_path = rng.choice(available_paths)
                 affected_paths.update({target : selected_path})
@@ -222,7 +221,6 @@ def _check_colonization(selected_nodes:list[int],
                         flag = False
                         break
             if flag :   # in all the paths/samples where the target is present also at leat one competitor is present
-                logger.viability(f"For taxon {target} (which consumes only one resource) a competitor is present in each of the colonized samples. Removing from one colonized sample all the competitors.")
                 available_paths = [i for i, path in enumerate(paths) if target in path]
                 selected_path = rng.choice(available_paths)
                 affected_paths.update({target : selected_path})

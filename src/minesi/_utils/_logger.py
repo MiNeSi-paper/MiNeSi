@@ -8,7 +8,6 @@ class ColoredFormatter(logging.Formatter):
     # ANSI color codes
     COLORS = {
         'INFO': '\033[90m',             # Muted gray
-        'VIABILITY': '\033[38;5;65m',   # Green
         'WARNING': '\033[33m',          # Orange
         'RESET': '\033[0m'              # Reset to default
     }
@@ -29,10 +28,7 @@ class CustomLogger(logging.Logger) :
     """
     Custom logger.
     """
-    VIABILITY_LEVEL = 35
-
     def __init__(self, name, level=logging.INFO, handlers=None) :
-        logging.addLevelName(self.VIABILITY_LEVEL, "VIABILITY")
         if level is None :
             level = logging.WARNING
         super().__init__(level=level, name=name)
@@ -53,7 +49,3 @@ class CustomLogger(logging.Logger) :
             for handler in handlers :
                 self.addHandler(handler)
     
-    def viability(self, msg, *args, **kwargs):
-        """Log a message with custom level VIABILITY."""
-        if self.isEnabledFor(self.VIABILITY_LEVEL):
-            self._log(self.VIABILITY_LEVEL, msg, args, **kwargs)

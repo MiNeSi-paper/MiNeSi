@@ -10,7 +10,7 @@ num_resources = [1, 2]
 for fraction in fractions :
     for leak in leakage :
         for n_res in num_resources :
-            exp = mns.CrossectionalExperiment(num_samples=100, num_taxa=200, seed=42, ensure_viability=False, verbose=True)
+            exp = mns.CrossectionalExperiment(num_samples=100, num_taxa=200, seed=42, verbose=True)
             exp.generate_network(topology='BA', topology_params={'m':2}, competition_ratio=.1, toxic_ratio=0.)
             exp.generate_matrices(motifs=True, format='sparse')
             exp.make_dynamics(params={'intake':'monod', 'l':leak})

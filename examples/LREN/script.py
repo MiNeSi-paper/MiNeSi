@@ -13,7 +13,7 @@ parser.add_argument('--leak', action='store', type=float, default=0.5)
 args = parser.parse_args()
 
 n_neighbors = args.nneigh
-exp = mns.CrossectionalExperiment(num_samples=200, num_taxa=1000, ensure_viability=False, verbose=True)
+exp = mns.CrossectionalExperiment(num_samples=200, num_taxa=1000, verbose=True)
 exp.generate_network(topology='BA', topology_params={'m': args.attach}, competition_ratio=.2, toxic_ratio=.05)
 G = nx.from_numpy_array(exp.adj[:-1, :-1], create_using=nx.DiGraph)
 degrees = dict(G.degree())

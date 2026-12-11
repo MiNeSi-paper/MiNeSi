@@ -20,8 +20,7 @@ _DEFAULT_STYLE_CONFIG = {
 _STYLE_CONFIG = _DEFAULT_STYLE_CONFIG.copy()
 
 def reset_style() -> None :
-    with resources.files(_resources).joinpath(_DEFAULT_STYLE_CONFIG["style"]) as style_path :
-        _STYLE_CONFIG["style"] = style_path
+    _STYLE_CONFIG["style"] = resources.files(_resources).joinpath(_DEFAULT_STYLE_CONFIG["style"])
     _STYLE_CONFIG["rcparams"] = _DEFAULT_STYLE_CONFIG["rcparams"].copy()
     _STYLE_CONFIG["cmap"] = _DEFAULT_STYLE_CONFIG["cmap"]
 
@@ -35,13 +34,12 @@ def set_style(style:str=None, rcParams:dict=None, cmap:str=None) -> None :
         if ".mplstyle" in style :
             # Check that the file exists
             if not os.path.exists(style) :
-                try : 
-                    with resources.files(_resources) as resource_path:
-                        style_path = resource_path / style
-                        if style_path.exists() :
-                            _STYLE_CONFIG["style"] = str(style_path)
-                        else:
-                            raise FileNotFoundError(f"Style file <{style}> not found in resources or as absolute path.")
+                try :
+                    style_path = resources.files(_resources).joinpath(style)
+                    if style_path.is_file() :
+                        _STYLE_CONFIG["style"] = str(style_path)
+                    else:
+                        raise FileNotFoundError(f"Style file <{style}> not found in resources or as absolute path.")
                 except (ImportError, AttributeError):
                     raise FileNotFoundError(f"Style file <{style}> not found. Please provide a valid path to a style file.")
             else :

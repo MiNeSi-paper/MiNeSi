@@ -8,7 +8,6 @@ def init_cross(num_samples:int = typer.Option(..., "--num-samples", "-s", help="
                adj:Optional[Path] = typer.Option(None, "--adj", "-a", help="Path to adjacency matrix file [.tsv, .csv] (no header) defining the interactions between taxa."),
                matrices:Optional[Path] = typer.Option(None, "--matrices", "-m", help="Path to matrices matrices file [.json] defining the MicroCR+ model."),
                seed:Optional[int] = typer.Option(42, "--seed", "-d", help="Random seed for reproducibility."),
-               ensure_viability:Optional[bool] = typer.Option(False, "--ensure-viability", "-e", help="Whether to ensure that the initialized community is viable."),
                output:str = typer.Option(..., "--output", "-o", help="Path to save the initialized experiment.")
     ) -> None :
     """
@@ -36,7 +35,7 @@ def init_cross(num_samples:int = typer.Option(..., "--num-samples", "-s", help="
         matrices = None
 
     exp = CrossectionalExperiment(num_samples=num_samples, num_taxa=num_taxa, adj=adj, matrices=matrices,
-                                  seed=seed, verbose=True, ensure_viability=ensure_viability)
+                                  seed=seed, verbose=True)
     exp.save(output)
 
 def init_long(num_samples:int = typer.Option(..., "--num-samples", "-s", help="Number of samples to simulate."),
@@ -45,7 +44,6 @@ def init_long(num_samples:int = typer.Option(..., "--num-samples", "-s", help="N
               adj:Optional[Path] = typer.Option(None, "--adj", "-a", help="Adjacency matrix defining the interactions between taxa."),
               matrices:Optional[Path] = typer.Option(None, "--matrices", "-m", help="Path to matrices matrices file [.json] defining the MicroCR+ model."),
               seed:Optional[int] = typer.Option(42, "--seed", "-d", help="Random seed for reproducibility."),
-              ensure_viability:Optional[bool] = typer.Option(False, "--ensure-viability", "-e", help="Whether to ensure that the initialized community is viable."),
               output:str = typer.Option(..., "--output", "-o", help="Path to save the initialized experiment.")
     ) -> None :
     """
@@ -70,5 +68,5 @@ def init_long(num_samples:int = typer.Option(..., "--num-samples", "-s", help="N
     else :
         matrices = None
     exp = LongitudinalExperiment(num_samples=num_samples, T=T, num_taxa=num_taxa, adj=adj, matrices=matrices,
-                                 seed=seed, verbose=True, ensure_viability=ensure_viability)
+                                 seed=seed, verbose=True)
     exp.save(output)

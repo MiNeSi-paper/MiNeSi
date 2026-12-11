@@ -195,8 +195,7 @@ def load(path:str, verbose:bool=False, check_adj:bool=True) -> 'Experiment' :
                 exp = CrossectionalExperiment(seed=metadata['seed'],
                                               num_taxa=num_taxa,
                                               num_samples=num_samples,
-                                              verbose=verbose,
-                                              ensure_viability=False)
+                                              verbose=verbose)
             exp.logger._cache.clear()
             exp.T = np.array(metadata['T']) if metadata['T'] is not None else None
 
@@ -206,7 +205,6 @@ def load(path:str, verbose:bool=False, check_adj:bool=True) -> 'Experiment' :
                                              T=metadata['T'],
                                              num_taxa=num_taxa,
                                              num_samples=num_samples,
-                                             ensure_viability=False,
                                              verbose=verbose)
             exp.logger._cache.clear()
             exp.perturbe_resources_mask = metadata['perturbe_resources_mask'] if 'perturbe_resources_mask' in metadata else None
@@ -417,8 +415,7 @@ def _load_no_pgr(path:str, verbose:bool=False, check_adj:bool=True) -> 'Experime
             exp = CrossectionalExperiment(seed=metadata['seed'],
                                             num_taxa=num_taxa,
                                             num_samples=num_samples,
-                                            verbose=verbose,
-                                            ensure_viability=False)
+                                            verbose=verbose)
         exp.logger._cache.clear()
         exp.T = np.array(metadata['T']) if metadata['T'] is not None else None
 
@@ -428,7 +425,6 @@ def _load_no_pgr(path:str, verbose:bool=False, check_adj:bool=True) -> 'Experime
                                             T=metadata['T'],
                                             num_taxa=num_taxa,
                                             num_samples=num_samples,
-                                            ensure_viability=False,
                                             verbose=verbose)
         exp.logger._cache.clear()
         exp.perturbe_resources_mask = metadata['perturbe_resources_mask'] if 'perturbe_resources_mask' in metadata else None
